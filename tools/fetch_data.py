@@ -1,7 +1,8 @@
-"""Install the competition checker and the public OGC 2026 instances for full tests."""
+"""Install the official checker, greedy baseline and public OGC 2026 instances."""
 
 from __future__ import annotations
 
+import argparse
 import hashlib
 import io
 import sys
@@ -17,6 +18,7 @@ STARTER = (
     "ab5e576bc1470d29b18807a5c17474620cf25256/2026/baselines/ogc2026_baseline.zip"
 )
 STARTER_SHA = "c37248b9e7f1b8597450d5346a5b25538a7f16f390697b00474cdbd0921bc6c3"
+GREEDY = "ogc2026/baseline/baseline_greedy.py"
 CHECKER = "ogc2026/baseline/utils.py"
 CHECKER_SHA = "d45aaeafdce8bf80d59d097f655c43313a4951bed43b6628e3b1cf62d4876a94"
 
@@ -87,12 +89,18 @@ def checked_archive(url: str, expected: str) -> zipfile.ZipFile:
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--starter-only", action="store_true", help="Skip problem downloads")
+    args = parser.parse_args()
     with checked_archive(STARTER, STARTER_SHA) as starter:
         checker = starter.read(CHECKER)
         if hashlib.sha256(checker).hexdigest() != CHECKER_SHA:
             raise ValueError("Checker hash mismatch")
         install(CHECKER, checker)
-    print(f"Verified {CHECKER}")
+        install(GREEDY, starter.read(GREEDY))
+    print(f"Verified {CHECKER} and {GREEDY}")
+    if args.starter_only:
+        return
     for filename, digest, directory, first, last in ARCHIVES:
         with checked_archive(BASE + filename, digest) as archive:
             prefix = "train/" if directory == "stage1_problems" else ""

@@ -1,0 +1,221 @@
+% Each table occupies one page before cropping. See render.py for the CSV rows.
+% The report used LLNCS 2.24, T1 Computer Modern and booktabs.
+\documentclass[runningheads]{llncs}
+\usepackage[T1]{fontenc}
+\usepackage{graphicx,amsmath,booktabs}
+\makeatletter\let\csvrows\@@input\makeatother
+\newsavebox{\evidencetable}
+\newcommand{\showtable}{%
+  \ifdim\wd\evidencetable>\linewidth
+    \resizebox{\linewidth}{!}{\usebox{\evidencetable}}%
+  \else\usebox{\evidencetable}\fi}
+\newcommand{\measurementnote}[1]{\par\vspace{4pt}\begin{minipage}{\linewidth}\footnotesize #1\end{minipage}}
+\newenvironment{evidence}[1]{%
+  \begin{table}[!ht]\centering\caption{#1}\small\setlength{\tabcolsep}{4pt}%
+}{\end{table}\clearpage}
+\begin{document}
+\pagestyle{empty}
+
+% image: kernel-costs
+\begin{evidence}{Geometry speedups on six Stage 2 training cases.}
+\setlength{\tabcolsep}{5pt}
+\sbox{\evidencetable}{%
+\begin{tabular}{@{}llr@{}}
+\toprule
+Baseline & Our implementation & Speedup \\
+\midrule
+\csvrows kernel-costs.tex
+\bottomrule
+\end{tabular}}
+\showtable
+\measurementnote{The first row times table construction for six selected pairs after slicing. The last row excludes schedule construction.}
+\end{evidence}
+
+% image: baseline
+\begin{evidence}{Organizer's greedy baseline and our solver on two final cases.}
+\setlength{\tabcolsep}{3.5pt}
+\sbox{\evidencetable}{%
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+& \multicolumn{3}{c}{CPU time (s)} & \multicolumn{3}{c}{Objective, lower is better} \\
+\cmidrule(lr){2-4}\cmidrule(l){5-7}
+Case & Baseline & Ours & Speedup & Baseline & Ours & Reduction \\
+\midrule
+\csvrows baseline.tex
+\bottomrule
+\end{tabular}}
+\showtable
+\measurementnote{One worker per method. The baseline finished its repair pass. Our solver used eight starts and 2,000 search steps. Both schedules passed the official checker on each case.}
+\end{evidence}
+
+% image: solve-times
+\begin{evidence}{Wall time on the eight released final cases, 2,000 iterations per solve.}
+\setlength{\tabcolsep}{6pt}
+\sbox{\evidencetable}{%
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Phase & 1 worker & 4 workers & Speedup \\
+\midrule
+\csvrows solve-times.tex
+\bottomrule
+\end{tabular}}
+\showtable
+\measurementnote{Apple M2 Max. Each time is the geometric mean of eight case medians, with three runs per setting. The full solve also includes initial schedules and validation.}
+\end{evidence}
+
+% image: cache-build
+\begin{evidence}{C++ table construction on the eight released final cases.}
+\sbox{\evidencetable}{%
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Case & Blocks & \shortstack{Orientation\\pairs} & \shortstack{Plane data\\(MiB)} &
+ \shortstack{1 thread\\(s)} & \shortstack{4 threads\\(s)} & Speedup \\
+\midrule
+\csvrows cache-build.tex
+\bottomrule
+\end{tabular}}
+\showtable
+\measurementnote{Each time is the median of three builds on an Apple M2 Max. The timer covers the native build after slicing. Plane data excludes object and allocator overhead.}
+\end{evidence}
+
+% image: relations
+\begin{evidence}{Crane constraints for blocks $A$ and $B$ when their stays overlap.}
+\sbox{\evidencetable}{%
+\begin{tabular}{@{}cllll@{}}
+\toprule
+Code & Geometry & Required timing & Tied entry & Tied exit \\
+\midrule
+0 & Clear & Any & Either order & Either order \\
+1 & $A$ above $B$ & $A$'s stay inside $B$'s & $B$ then $A$ & $A$ then $B$ \\
+2 & $B$ above $A$ & $B$'s stay inside $A$'s & $A$ then $B$ & $B$ then $A$ \\
+3 & Both directions & No shared time & --- & --- \\
+\bottomrule
+\end{tabular}}
+\showtable
+\measurementnote{Each row describes one pair. Containment allows equal endpoints. All tied moves in the bay must also admit a common order.}
+\end{evidence}
+
+% image: windows
+\begin{evidence}{Which codes rule out a candidate $B$ if $A$ stays from day 4 to day 9?}
+\sbox{\evidencetable}{%
+\begin{tabular}{@{}llll@{}}
+\toprule
+Stay of $B$ & Relation to $A$ & Rejected codes & Word to count \\
+\midrule
+$[1,4)$ & Disjoint, including handoff & None & $0$ \\
+$[2,6)$ & Crossing & $1,2,3$ & $H\lor L$ \\
+$[5,8)$ & $A$ contains $B$, unequal & $1,3$ & $H$ \\
+$[2,11)$ & $B$ contains $A$, unequal & $2,3$ & $L$ \\
+$[4,9)$ & Equal & $3$ & $H\land L$ \\
+\bottomrule
+\end{tabular}}
+\showtable
+\measurementnote{$H$ marks $A$ above $B$. $L$ marks $A$ below $B$. Each set bit in the selected word adds exactly one blocker to its position.}
+\end{evidence}
+
+% image: sample-times
+\begin{evidence}{Building a single table for each selected training pair.}
+\setlength{\tabcolsep}{3pt}
+\sbox{\evidencetable}{%
+\begin{tabular}{@{}llrrrrr@{}}
+\toprule
+Case & Pair & Offsets & \shortstack{Shapely\\(ms)} & \shortstack{Optimized\\($\mu$s)} & Speedup & Extra \\
+\midrule
+\csvrows sample-times.tex
+\bottomrule
+\end{tabular}}
+\showtable
+\measurementnote{Pairs use zero-based (block, orientation) indices. Extra counts offsets where the reference returned zero and the packed table reported an interaction. The Stage 1 report used a lazy builder. Stage 2 used the later engine.}
+\end{evidence}
+
+% image: audit
+\begin{evidence}{Directional checks against positive-area polygon intersections.}
+\sbox{\evidencetable}{%
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Training set & Offsets & \shortstack{Exact\\nonzero} & \shortstack{Clear to\\nonzero} &
+ \shortstack{One-way to\\two-way} & \shortstack{Missing\\bits} \\
+\midrule
+\csvrows audit.tex
+\bottomrule
+\end{tabular}}
+\showtable
+\measurementnote{The current build was checked in both directions. Each offset appears once. The seven stronger restrictions all occurred on Stage 2 problem 20.}
+\end{evidence}
+
+% image: full-setup
+\begin{evidence}{Precomputing the full cache on six Stage 2 training cases.}
+\sbox{\evidencetable}{%
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Case & Tables & \shortstack{Python and\\Shapely (s)} & \shortstack{C++ import\\and build (s)} & \shortstack{Paired\\total (s)} \\
+\midrule
+\csvrows full-setup.tex
+\bottomrule
+\end{tabular}}
+\showtable
+\measurementnote{Both phases used four workers. Each column reports its own median over five runs after one warm-up. Input parsing and initial schedule construction were excluded.}
+\end{evidence}
+
+% image: sweeps
+\begin{evidence}{Updating a candidate grid on six Stage 2 training cases.}
+\sbox{\evidencetable}{%
+\begin{tabular}{@{}llrrrr@{}}
+\toprule
+ & & \multicolumn{2}{c}{Counter updates ($\mu$s)} & \multicolumn{2}{c}{Time events ($\mu$s)} \\
+\cmidrule(lr){3-4}\cmidrule(l){5-6}
+Case & $P/E/O$ & Scalar & Packed & Rescan & Replay \\
+\midrule
+\csvrows sweeps.tex
+\bottomrule
+\end{tabular}}
+\showtable
+\measurementnote{$P/E/O$ gives placements, events and orientations. Both time-event methods use packed counters. The comparisons share work, so the speedups cannot be multiplied.}
+\end{evidence}
+
+% image: search-quality
+\begin{evidence}{How much does search improve the initial schedule?}
+\setlength{\tabcolsep}{3pt}
+\sbox{\evidencetable}{%
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+ & & \multicolumn{3}{c}{Objective, lower is better} & \multicolumn{2}{c}{On time} \\
+\cmidrule(lr){3-5}\cmidrule(l){6-7}
+Case & \shortstack{Budget\\(s)} & Construction & With ALNS & Reduction & Before & After \\
+\midrule
+\csvrows search-quality.tex
+\bottomrule
+\end{tabular}}
+\showtable
+\measurementnote{Both methods use eight starts and final compression. S1 covers preliminary tests and S2 covers final training cases. The last row uses the geometric mean of objective ratios and on-time counts across all 2,750 blocks.}
+\end{evidence}
+
+% image: budgets
+\begin{evidence}{Objective gaps to each training case's own 480-second result.}
+\setlength{\tabcolsep}{9pt}
+\sbox{\evidencetable}{%
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Case & \shortstack{60 s\\Gap} & \shortstack{180 s\\Gap} & \shortstack{480 s\\Objective} \\
+\midrule
+\csvrows budgets.tex
+\bottomrule
+\end{tabular}}
+\showtable
+\measurementnote{Each budget is a separate solve with seed 2026. A negative gap indicates a lower objective than the reference run.}
+\end{evidence}
+
+% image: milestones
+\begin{evidence}{Offline revisions in the Stage 1 report.}
+\sbox{\evidencetable}{%
+\begin{tabular}{@{}llrr@{}}
+\toprule
+Revision & Commit & \shortstack{Geometric mean\\objective} & \shortstack{Reduction from\\submission} \\
+\midrule
+\csvrows milestones.tex
+\bottomrule
+\end{tabular}}
+\showtable
+\measurementnote{Each version used six training cases, 270 seconds per case, one thread and no MIP. The offline runs are separate from the official evaluation.}
+\end{evidence}
+\end{document}

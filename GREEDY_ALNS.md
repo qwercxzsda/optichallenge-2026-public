@@ -1,10 +1,8 @@
-# Greedy Multi-Start and ALNS Search
+# Greedy construction and adaptive search
 
-This document describes the production search implemented by the native C++ solver. It is the
-authoritative reference for initial construction, ALNS operators, placement scoring, candidate
-ordering, adaptation, and runtime policy. [ALGORITHM.md](ALGORITHM.md) gives the shorter algorithm
-overview, while [ALNS_TUNING.md](ALNS_TUNING.md) records the experiments that selected the current
-configuration.
+[Illustrated walkthrough](docs/walkthrough.md) · [Source](ogc2026/baseline/src/native/cpp/search/) · [Search experiments](reports/README.md#schedule-quality) · [Historical tuning log](ALNS_TUNING.md)
+
+This reference describes the competition wrapper’s tuned policy. The demonstration and benchmark runner can select other settings. An axis-aligned bounding box (AABB) is the smallest rectangle parallel to the coordinate axes that contains every layer of a block.
 
 ## Search pipeline
 
@@ -17,14 +15,14 @@ The native search has two phases:
 
 The production entry point always uses the diverse initial portfolio and chooses destroy and repair portfolios from instance features and the supplied time limit.
 It never branches on the instance name or an assumed evaluation budget.
-It gives the full post-margin solver budget to ALNS.
-Search is deterministic for the same problem, parameters, seed, and fixed iteration limit.
+Slab creation, native preprocessing and initial construction consume part of the budget before ALNS begins.
+Worker results merge in task order. Fixed iterations alone do not guarantee identical trajectories because operator adaptation reads the measured repair time. See [comparing runs](docs/running.md#comparing-runs).
 
 Throughout this document, the effective duration of block $i$ is
 
-$$
+```math
 \tilde P_i := \max(1, P_i),
-$$
+```
 
 because EXIT operations precede ENTRY operations on the same day.
 
@@ -41,10 +39,10 @@ the operator's block-order rule and inserted one at a time. For each block, the 
 1. scans integer positions in the orientation's feasible bay domain;
 1. rejects spatially infeasible positions with the collision mask;
 1. rejects positions that would make same-time ENTRY or EXIT precedence cyclic;
-1. retains up to `phi_num` feasible positions per orientation; and
+1. retains up to `phi_num` valid positions at the first feasible retained time for each selected bay and orientation; and
 1. selects the candidate with the lowest operator score.
 
-The solver builds the complete ordered bay-orientation task list and removes pairs with empty containment domains.
+The [insertion engine](ogc2026/baseline/src/native/cpp/search/insertion/block_inserter.cpp) builds an ordered list of bay and orientation pairs and removes those with empty containment domains.
 It uses the viable pairs inside both operator limits when that set is nonempty and otherwise uses the viable pairs outside the limits.
 There is no second unrestricted retry.
 The forced-placement fallback schedules the block after every overlapping placement in the first preference-ordered bay and AABB-area-ordered orientation that can contain it.
@@ -105,12 +103,12 @@ AABB domain is nonempty; this option count does not perform collision checks.
 
 The hybrid priority is
 
-$$
+```math
 0.35c_i^{\mathrm{slack}}
 {}+0.30c_i^{\mathrm{impact}}
 {}+0.20c_i^{\mathrm{scarcity}}
 {}+0.15c_i^{\mathrm{regret}},
-$$
+```
 
 where each feature is min-max normalized over the blocks being repaired. Small slack and few
 options are favorable; large duration-AABB impact and large preference regret are favorable. A
@@ -123,9 +121,9 @@ constant feature contributes zero.
 `preference` sorts bays by descending $S_{ij}$. `objective` estimates the change produced by
 assigning the block to each bay before geometry is considered:
 
-$$
+```math
 \lambda_L w_2\Delta\tilde Z_2 + \lambda_S w_3\rho_{ij}.
-$$
+```
 
 The lowest estimate is searched first. A nonnegative bay limit truncates the resulting order.
 
@@ -140,19 +138,16 @@ Candidate entry times are unique and ascending.
 They always include the block release time and the exit time of every placement that exits no earlier than the release date.
 The default `EntryEventMode.EXPANDED` additionally includes every qualifying existing entry and `existing exit - block duration` as a legacy expanded event set.
 The geometry runtime group uses `EntryEventMode.SPARSIFYING` for both initial construction and repair; it instead includes the earlier of those two times when both occupancy durations exceed one.
-The sparsifying mode therefore contains exactly the per-placement boundaries at which a directional collision contribution can become less restrictive.
+The smaller event set targets times when a previously blocked position can become usable. The [state-change boundaries](ogc2026/baseline/src/native/cpp/search/collision/temporal_assembly.hpp) used for replay are computed separately.
 
-For every entry time, EXIT is `ENTRY + duration`; the search does not deliberately extend a block's
-stay beyond its processing duration.
+At insertion, `EXIT = ENTRY + duration`. Schedule compression can subsequently lengthen a stay by advancing the entry more than the exit.
 
 ### Position order and `phi_num`
 
-For `kappa_mode=0`, integer positions are visited by increasing $x+y$. Within a diagonal, the
-endpoint farther from the origin is visited first, alternating inward according to squared radius.
+For `kappa_mode=0`, integer positions are visited by increasing $x+y$. Within a diagonal the solver prefers a larger squared distance from the origin, then a smaller y coordinate.
 For `kappa_mode=1`, positions are visited row-major by ascending $y$, then ascending $x$.
 
-The search stops after `phi_num` feasible positions for an orientation.
-The production value is three.
+For each selected bay and orientation, the search stops at the first retained event with a valid placement. It keeps at most `phi_num` crane-safe positions there, even if later events could supply more. The tuned value is three.
 The native parameter boundary asserts `phi_num > 0` before construction starts.
 
 ### Feasibility filters
@@ -168,7 +163,7 @@ Candidate incoming and outgoing arcs are rejected when they close a cycle.
 Every orientation task owns one private current-event cache slot, initializes it only after the event's first spatially free position, and replaces it when the monotone event scan advances.
 The same cache implementation is used at every worker count in initial construction and ALNS repair.
 
-When `greedy_zero_wait` is enabled, the operator stops searching later orientations and bays after
+When `stop_on_zero_wait` is enabled, the operator stops searching later orientations and bays after
 an orientation returns candidates whose first entry equals the block release time. All candidates
 already collected remain eligible for scoring.
 
@@ -193,9 +188,9 @@ Only the resulting `forced_placements` count is retained.
 
 ## Placement score
 
-All initial and repair operators minimize
+All initial and repair operators use this base score in [objective.cpp](ogc2026/baseline/src/native/cpp/search/objective.cpp). Lower is better.
 
-$$
+```math
 \begin{aligned}
 \operatorname{Score}(k\mid K)
 ={}&\lambda_{\mathrm{obj}}\bigl(
@@ -206,9 +201,9 @@ $$
  +\lambda_{\mathrm{top}}\,\operatorname{AABBTop}(k)
  +C_{\mathrm{bbox}}(k\mid K).
 \end{aligned}
-$$
+```
 
-Here $\Delta\tilde Z_2$ is the unfloored workload-imbalance change. The simple compactness term
+Here $T_k$ is the new block’s tardiness, $\rho_k$ is its bay preference loss and $\Delta\tilde Z_2$ is the unfloored workload-imbalance change. The simple compactness term
 is the candidate's top AABB coordinate and therefore favors placements lower in the bay. Default
 coefficients are `objective_weight=1`, `slack_weight=0.01`, and
 `compactness_weight=0.001`.
@@ -218,12 +213,12 @@ profile uses `(0.95, 0.9, 1.2)`. A bounding-box profile keeps the official objec
 reduces the top-edge coefficient to 20%, and adds the following term, where $\mathcal A(X)$ denotes
 the area of planar region $X$:
 
-$$
+```math
 C_{\mathrm{bbox}}=
 \lambda_{\Delta BB}
 \frac{\max(0,\mathcal A(BB(K\cup\{k\}))-\mathcal A(BB(K)))}{A_{j_k}}
 {}+\lambda_{\mathrm{block}}\frac{\mathcal A(\operatorname{AABB}(k))}{A_{j_k}}.
-$$
+```
 
 Only placements in the same bay whose occupancy overlaps the candidate contribute to the enclosing
 bounding box. With defaults, the two scales are `200 * compactness_weight` and
@@ -238,11 +233,11 @@ The implementation leaves the order and random stream unchanged with window size
 Initial construction uses the deterministic score above without noise.
 For ALNS repair, the production candidate score is
 
-$$
+```math
 \operatorname{RepairScore}(k\mid K)
 =\operatorname{Score}(k\mid K)+10U,
 \qquad U\sim\operatorname{Uniform}[0,1).
-$$
+```
 
 OpenMP tasks return placements and deterministic score components without drawing noise.
 After task results are merged in their original order, serial selection combines the components and draws noise from the solver's seeded random stream.
@@ -272,7 +267,7 @@ It introduces entry and exit vertices with release and duration lower bounds.
 A disjoint pair contributes an earlier-exit to later-entry edge.
 A nested pair contributes outer-entry to inner-entry and inner-exit to outer-exit edges, with weight one for a strict incumbent date order and zero for a same-date order.
 
-The incumbent witnesses every constraint.
+The original event times satisfy every constraint.
 Vertices are processed by incumbent date, with zero-weight closure inside each equal-date group and longest-path propagation to later groups.
 The resulting componentwise-earliest schedule cannot move an operation later or worsen the official objective, and it leaves workload imbalance and bay preference unchanged.
 
@@ -286,10 +281,10 @@ The preference-heavy large subgroup and every other group retain final-only comp
 
 The suffix `qNN` is the configured fraction of all blocks. The actual count is
 
-$$
+```math
 q=\operatorname{clamp}(\operatorname{round}_{\mathrm{even}}(n\cdot\mathrm{fraction}),
 \mathrm{min\_destroy},\mathrm{max\_destroy}),
-$$
+```
 
 with bounds adjusted so at least one and at most $n$ blocks are removed. Defaults are 12 and 20.
 Thus, fractions remain distinct adaptive choices even when clamping makes their realized counts
@@ -313,7 +308,7 @@ Ranked criteria add a seeded random perturbation below $10^{-9}$ to break equal 
 | preference related  | seed the largest bay-preference penalty, then use same-bay related distance                                               |
 | global preference   | remove the largest bay-preference penalties without restricting the neighborhood to one bay                               |
 | target-bay blockers | choose a high-regret seed, then remove temporally nearby occupants of its most-preferred bay                              |
-| mixed               | min-max normalize six features, combine them with fixed weights, and sample from the ranked list                          |
+| mixed               | weight six features and sample from the resulting ranking                          |
 
 The related distance is 45% normalized squared AABB-center distance, 45% normalized time-midpoint
 distance, and 10% normalized due-date distance. Different bays have infinite related distance.
@@ -321,6 +316,8 @@ distance, and 10% normalized due-date distance. Different bays have infinite rel
 Mixed features are tardiness, waiting, imbalance reduction if removed, preference penalty,
 congestion, and geometry. Geometry is AABB area times occupancy duration divided by bay area.
 Congestion multiplies geometry by the number of other temporally overlapping placements.
+
+**Implementation caveat.** The [mixed removal helper](ogc2026/baseline/src/native/cpp/search/operators/destroy_selection.cpp#L112-L124) keeps an iterator to the minimum while scaling the vector in place. Once it writes zero to that element, subsequent entries subtract zero. A positive minimum can therefore make the ranking depend on placement order. This affects which neighborhood the search explores. The official objective and the feasibility checks are separate.
 
 | Mixed operator         | Feature weights `(tardy, wait, imbalance, preference, congestion, geometry)` | Rank exponent |
 | ---------------------- | ---------------------------------------------------------------------------- | ------------: |
@@ -380,9 +377,9 @@ Limits select the viable in-limit task list; viable out-of-limit pairs are used 
 ### Elapsed-budget annealing
 
 If the repaired objective differs from the current objective by $\Delta$, every
-$\Delta\le0$ solution is accepted. When $T(f)>0$, a worse solution is accepted with probability
+$\Delta\le0$ solution is accepted. For temperatures above the numerical cutoff of `1e-9`, a worse solution is accepted with probability
 
-$$
+```math
 \exp(-\Delta/T(f)),\qquad
 T(f)=T_0\gamma^f,qquad
 T_0=
@@ -390,13 +387,13 @@ T_0=
 0, & \tau\le0,\\
 \max\!\left(1,\max(0,Z(S_0))\tau\right), & \tau>0.
 \end{cases}
-$$
+```
 
 Defaults are `temperature_fraction` $\tau=0.01$ and terminal ratio `cooling` $\gamma=0.001$.
 In wall-clock mode, $f$ is elapsed ALNS time divided by the native ALNS budget.
 The deadline is checked only when an iteration starts.
 The competition entry point reserves five seconds for final validation and return handling.
-In deterministic fixed-iteration tests, $f$ is `iteration / (max_iterations - 1)`.
+In fixed-iteration mode, $f$ is `iteration / (max_iterations - 1)` for two or more iterations. Shorter runs use zero.
 When $T_0=0$, every worse solution is rejected; thus, `temperature_fraction <= 0` disables
 worse-solution acceptance exactly.
 
@@ -421,10 +418,10 @@ respectively. For an operator $h$ in either family
 $\mathcal U\in\{\mathcal U^D,\mathcal U^R\}$, the observed value is its window reward $R_h$
 divided by its accumulated repair time $t_h$. The weight update is
 
-$$
+```math
 w_h\leftarrow(1-\rho)\max(0.05,w_h)
 {}+\rho\max\left(0.05,\frac{R_h}{t_h}\right),
-$$
+```
 
 with production reaction $\rho_D=0.25$ for destroy operators.
 Repair uses $\rho_R=0.10$ in both multi-bay groups and 0.25 in every other group.
@@ -432,9 +429,9 @@ Operators not selected during the window retain their old weight.
 Updated weights are normalized and mixed with a uniform distribution.
 For family $\mathcal U$, the resulting probabilities are
 
-$$
+```math
 p_h=\frac{s}{|\mathcal U|}+(1-s)\frac{w_h}{\sum_{q\in\mathcal U}w_q},
-$$
+```
 
 where default smoothing $s=0.12$ is the total uniform exploration mass, not a per-operator
 floor. Updates normally occur every 20 iterations; the long dense policy uses 50.
@@ -456,16 +453,15 @@ The complete barrier and any fallback work are reported in `feasibility_seconds`
 
 Let
 
-$$
+```math
 d=\frac{\sum_i\tilde P_i}{m\max(1,\max_iD_i-\min_iR_i)},\qquad
 \bar s=\frac1n\sum_i(D_i-R_i-\tilde P_i).
-$$
+```
 
 An instance is **extreme** when `block_count >= 240` and $d\ge13$. Otherwise it is **dense**
 when $d>8.5$ or $\bar s>3$, and **easy** otherwise. Extreme takes precedence over dense.
 
-The production policy gives the full post-margin solver time to construction and ALNS.
-Portfolio thresholds use that full ALNS budget:
+The policy thresholds use the supplied solver budget after the five-second return allowance, before subtracting preprocessing or construction time.
 
 | Runtime class |    ALNS budget | Initial portfolio | Destroy profile    | Update interval |
 | ------------- | -------------: | ----------------- | ------------------ | --------------: |

@@ -5,7 +5,7 @@ JOBS ?= 4
 NATIVE := ogc2026/baseline/src/native
 BUILD_DIR := build/native
 
-.PHONY: demo build data test benchmark
+.PHONY: demo build data test benchmark crane check-geometry benchmark-geometry benchmark-solve compare-baseline compare-demo
 
 demo: build
 	$(PYTHON) examples/demo.py
@@ -20,9 +20,29 @@ data:
 
 test: build data
 	$(PYTHON) examples/demo.py --check
+	$(PYTHON) examples/crane_order.py --check
 	cd ogc2026/baseline && $(PYTHON) -m unittest discover -s src/tests -t .
 
 benchmark: build data
 	$(PYTHON) ogc2026/run.py --prob-dir stage1_problems --problems prob_1.json \
 		--workers 1 --nfp-threads 1 --repair-threads 1 --max-alns-iterations 10 \
 		--json-output output/benchmark.json
+
+crane: build
+	$(PYTHON) examples/crane_order.py
+
+check-geometry: build data
+	$(PYTHON) tools/check_geometry.py
+
+benchmark-geometry: build data
+	$(PYTHON) tools/benchmark_geometry.py
+
+benchmark-solve: build data
+	$(PYTHON) tools/benchmark_solve.py
+
+compare-demo: build
+	$(PYTHON) tools/fetch_data.py --starter-only
+	$(PYTHON) tools/compare_baseline.py --demo
+
+compare-baseline: build data
+	$(PYTHON) tools/compare_baseline.py

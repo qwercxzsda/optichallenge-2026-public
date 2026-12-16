@@ -1,6 +1,6 @@
 # ALNS tuning report: candidate-score diversity and repair portfolios
 
-Prepared: 2026-08-12
+**Historical notes from August 12, 2026.** These experiments span multiple revisions. Some sections describe a retired MIP stage or portfolios that changed in later trials. The [illustrated guide](docs/walkthrough.md) and [current search reference](GREEDY_ALNS.md) describe the public solver. For the performance claims in the README, see the [measurement guide](reports/README.md).
 
 ## 2026-08-12 grouped full-ALNS campaign
 
@@ -575,9 +575,9 @@ versioned; the raw JSONs are not.
 
 For a feasible complete solution $K$, the official objective is
 
-$$
+```math
 Z(K) = w_1 Z_1(K) + w_2 Z_2(K) + w_3 Z_3(K),
-$$
+```
 
 where $Z_1$ is total tardiness, $Z_2$ is floored normalized workload imbalance, and $Z_3$ is
 the bay-preference penalty. All reported objectives use this floored official objective, and lower
@@ -592,14 +592,14 @@ For an ordinary bracketed cohort, let $C_p^-$ and $C_p^+$ be the control-before 
 objectives for problem $p$, and $X_p$ be a candidate objective. The reported
 aggregate is
 
-$$
+```math
 R =
 \exp\left(
 \frac{1}{|P|}
 \sum_{p\in P}
 \log\frac{X_p}{\sqrt{C_p^-C_p^+}}
 \right).
-$$
+```
 
 Thus, $R<1$ favors the candidate. Robust W/N/L counts a candidate below both controls, inside
 their envelope, or above both controls. The controls use the same random seed; bracketing addresses
@@ -609,7 +609,7 @@ wall-clock drift rather than providing independent random replications.
 
 Let $\widetilde P_i=\max(1,P_i)$. The tuning uses
 
-$$
+```math
 d =
 \frac{\sum_i\widetilde P_i}
 {m\max(1,\max_i D_i-\min_i R_i)},
@@ -617,7 +617,7 @@ d =
 \bar s =
 \frac{1}{n}
 \sum_i(D_i-R_i-\widetilde P_i).
-$$
+```
 
 Classification is evaluated in this order:
 
@@ -632,11 +632,11 @@ correlation of 0.699 with milliseconds per ALNS iteration.
 
 The total evaluator budget is split in the fixed 90:20 ALNS/MIP ratio:
 
-$$
+```math
 t_{\mathrm{ALNS}}=\frac{9}{11}t_{\mathrm{total}},
 \qquad
 t_{\mathrm{MIP}}=\frac{2}{11}t_{\mathrm{total}}.
-$$
+```
 
 Accordingly, the 120-second dense ALNS threshold corresponds to a total limit of about 146.7
 seconds, and the 450-second extreme threshold corresponds to 550 seconds total.
@@ -676,7 +676,7 @@ construction time by 23.7%--25.9%, approximately the reported 25% saving.
 An operator suffix `qNN` is a fraction $f$ of the block count. The realized number of
 removed blocks is fixed for that operator at ALNS startup:
 
-$$
+```math
 q =
 \operatorname{clamp}
 \left(
@@ -684,7 +684,7 @@ q =
 12,
 20
 \right),
-$$
+```
 
 with the bounds adjusted to keep $1\le q\le n$.
 
@@ -754,34 +754,34 @@ hybrid/objective/area zero-wait, and preference/preference/height zero-wait.
 Destroy and repair families are sampled and adapted independently. For either family
 $\mathcal U$, an operator $h$ selected in an update window receives
 
-$$
+```math
 w_h\leftarrow
 (1-\rho)\max(0.05,w_h)
 +\rho\max\left(0.05,\frac{R_h}{t_h}\right),
 \qquad \rho=0.25,
-$$
+```
 
 and
 
-$$
+```math
 p_h =
 \frac{0.12}{|\mathcal U|}
 +0.88\frac{w_h}{\sum_{q\in\mathcal U}w_q}.
-$$
+```
 
 Here $R_h/t_h$ is reward per accumulated repair second. The 12% term is total uniform
 exploration mass, not a per-operator probability floor.
 
 Worse solutions use elapsed-budget simulated annealing:
 
-$$
+```math
 \Pr(\mathrm{accept}) =
 \exp\left(-\frac{\Delta}{T(f)}\right),
 \qquad
 T(f)=T_0(0.001)^f,
 \qquad
 T_0=\max(1,0.01Z(S_0)).
-$$
+```
 
 There is no restart, reheating, stagnation counter, or patience stop. Production stops at the
 shared construction/ALNS deadline and returns the best complete solution found.

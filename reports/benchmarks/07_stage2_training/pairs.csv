@@ -1,0 +1,7 @@
+problem,first_block,first_orient,second_block,second_orient,cells,shapely_ms,native_us,reported_speedup,false_collision_cells
+prob_18,48,1,185,1,2745,366.591,19.708,18601,13
+prob_19,21,1,49,3,1260,66.721,5.083,13126,8
+prob_20,135,1,200,1,3984,196.573,33.958,5789,7
+prob_38,121,1,146,0,2204,271.997,29.958,9079,11
+prob_39,6,0,28,2,2208,363.623,11.458,31735,11
+prob_40,10,1,62,0,1734,80.719,20.416,3954,6

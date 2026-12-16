@@ -1,8 +1,8 @@
 # Native Implementation Details and Throughput
 
-This document explains how the production solver implements the NFP, collision-mask, and crane-order ideas in the main [algorithm description](ALGORITHM.md).
-It covers representations, ownership, kernels, examples, trade-offs, and measured throughput rather than changing the greedy or ALNS algorithms.
-Build and source-layout instructions are in the [native README](ogc2026/baseline/src/native/README.md).
+[Illustrated guide](docs/walkthrough.md) · [C++ source](ogc2026/baseline/src/native/cpp/) · [Native build](ogc2026/baseline/src/native/README.md) · [Public benchmarks](reports/README.md)
+
+This reference follows the memory layout and update rules of the public solver. The final section separates development measurements from the [new cache timings](reports/README.md#full-cache-builds). The small code fragments illustrate the kernels using simplified variable names.
 
 ## Scope and execution path
 
@@ -26,11 +26,11 @@ The following contracts are correctness boundaries and are preserved by every op
 
 - Occupancy is the half-open interval `[ENTRY, EXIT)`, so touching time endpoints do not overlap.
 - Every candidate coordinate is an integer translation inside the exact AABB-derived bay domain.
-- Touching polygon boundaries are feasible, while overlapping polygon interiors are not.
-- A relation code is `0` for no interaction, `1` for first-above, `2` for first-below, and `3` for a same-layer or contradictory spatial interaction.
+- The polygon validator allows boundary contact. Positive-area overlap on the same layer prevents coexistence. A conservative strip can reject a boundary placement during search.
+- An NFP lookup uses the second position minus the first. Code `0` is clear. Codes `1` (first above) and `2` (first below) are one-way constraints. Code `3` sets both bits. It can come from same-layer intersection, opposite directions at different locations or conservative coverage.
 - Stationary overlap checks compare equal physical layers, while crane checks compare the moving block against equal or higher layers.
 - Entry and Exit use opposite precedence directions, and same-type operations must remain acyclic.
-- A collision mask stores a count of active forbidders rather than a Boolean union.
+- A collision mask counts existing blocks that forbid one candidate position for its proposed time window. Each contributes zero or one.
 - Canonical pair reversal negates displacement and exchanges relation bits `1` and `2`.
 - Row-major and diagonal cursors emit exactly their specified scalar ordering.
 - Fixed-work equivalence requires equal objectives, placement decisions, candidate counts, acceptance decisions, and structural counters.
@@ -82,12 +82,12 @@ Several physical layers can have exactly the same canonical slab geometry.
 The solver retains the original layer sequence but groups equal geometries by the lowest and highest physical layer indices where they occur.
 For groups `A` and `B`, the stored relation bits are:
 
-$$
+```math
 \begin{aligned}
 \text{above bit} &\iff \max(A) \ge \min(B),\\
 \text{below bit} &\iff \min(A) \le \max(B).
 \end{aligned}
-$$
+```
 
 A pair of equal geometries is rasterized once even when it occurs on many layers.
 The extrema preserve every stationary and crane relation that the repeated physical layers imply.
@@ -99,11 +99,11 @@ The extrema preserve every stationary and crane relation that the repeated physi
 For first and second AABBs, the NFP domain starts from the integer displacements where their open interiors can overlap and pads numerical boundaries by $\varepsilon=10^{-9}$.
 For the x dimension the bounds are:
 
-$$
+```math
 d_x^- = \lfloor x_{1,\min} - x_{2,\max} - \varepsilon \rfloor + 1,
 \qquad
 d_x^+ = \lceil x_{1,\max} - x_{2,\min} + \varepsilon \rceil - 1.
-$$
+```
 
 The y bounds use the same formula.
 The padding preserves immediately adjacent integer boundary rows and columns for slab examination while leaving exact bay-containment domains unchanged.
@@ -115,9 +115,9 @@ At slab scale `s`, two scaled rows can differ by an integer translation only whe
 Normalized rows within one residue are sorted.
 For first row `a_y`, eligible second rows satisfy:
 
-$$
+```math
 a_y-d_y^+ \le b_y \le a_y-d_y^-.
-$$
+```
 
 Both bounds move forward as `a_y` increases, so [`accumulate_slab_pair`](ogc2026/baseline/src/native/cpp/geometry/packed_nfp.cpp) uses two monotone pointers instead of repeated binary searches:
 
@@ -139,13 +139,13 @@ Moving from normalized first row zero to one can only advance the eligible range
 
 ### Rasterize interval unions through their furthest endpoint
 
-One slab pair contributes an inclusive interval of forbidden horizontal displacements.
+An aligned strip pair contributes an inclusive range of horizontal displacements to one or both obstruction planes. Time determines whether these offsets are forbidden.
 Many pairs contribute overlapping intervals, so writing every cell for every pair repeats work.
 For each output y row, relation plane, and interval start x, the implementation stores only the largest exclusive endpoint:
 
-$$
+```math
 E_{y,b}[x] = \max\left\{d_{\max}+1:[d_{\min},d_{\max}]\text{ starts at }x\text{ and contributes to plane }b\right\}.
-$$
+```
 
 A left-to-right prefix maximum emits the union:
 
@@ -153,12 +153,11 @@ A left-to-right prefix maximum emits the union:
 int reach = 0;
 for (int x = 0; x < width; ++x) {
     reach = max(reach, endpoint[x]);
-    packed_word |= uint64_t{reach > x} << (x & 63);
+    words[x / 64] |= uint64_t{reach > x} << (x & 63);
 }
 ```
 
-For intervals `[1, 5]`, `[3, 7]`, and `[9, 10]`, the stored endpoints are `E[1] = 6`, `E[3] = 8`, and `E[9] = 11`.
-The prefix sweep marks positions one through seven and nine through ten without sorting intervals or maintaining scalar coverage counters.
+In the [illustrated sweep](docs/figures/interval-sweep.png), the inclusive index ranges `[1, 4]` and `[3, 6]` give `E[1] = 5` and `E[3] = 7`. The running maximum covers positions 1 through 6. It continues across word boundaries.
 A row with `M` interval hits and width `W` costs `O(M + W)`.
 
 ### Store two logical bitplanes
@@ -194,7 +193,7 @@ The trade-off is `O(n^2)` zeroed pointer metadata, including slots that same-blo
 
 ### Make consecutive y rows contiguous
 
-Packed tables and endpoint scratch use x-word columns whose elements are consecutive y rows:
+The endpoint array uses one column per x index. A packed plane uses one column per 64 x indices. Consecutive y rows occupy adjacent addresses in both layouts.
 
 ```text
 value(word_column, y_row) = storage[word_column * y_count + y_row]
@@ -219,7 +218,7 @@ This sends clipped edge words and full interior words through the same update ke
 
 ### Candidate times come from state changes
 
-The search always includes the block release time and existing placement exits.
+The search includes the block release time and every exit at or after that release.
 `EntryEventMode.EXPANDED` also includes both `existing.entry` and `existing.exit - candidate.duration` when they are not earlier than release.
 `EntryEventMode.SPARSIFYING` includes only their minimum when both occupancy durations exceed one.
 This containment-start boundary and the existing exit are exactly the per-source transitions at which the collision contribution can become less restrictive for a fixed-duration candidate.
@@ -234,14 +233,14 @@ The production limit therefore remains eight.
 
 ### Encode temporal state beside relation bits
 
-`CollisionState` uses one overlap bit plus the same above and below flags as the NFP relation.
+`CollisionState` uses an overlap bit of value 4 and two direction flags. These flags select which NFP bits forbid a placement. They describe the time window, while the NFP bits describe geometry.
 For an existing interval and candidate interval:
 
 - disjoint intervals select no forbidden NFP plane;
-- an existing interval that contains the candidate selects the above plane;
-- a candidate interval that contains the existing placement selects the below plane;
+- an existing interval containing a shorter candidate stay selects the above plane (codes 1 and 3);
+- a candidate stay containing a shorter existing stay selects the below plane (codes 2 and 3);
 - crossing intervals select the union of both planes; and
-- equal windows select the intersection, so only relation code three is unconditionally spatial.
+- equal windows select the intersection, rejecting code 3 before the event-order check.
 
 The old and new state therefore determine the exact forbidden-word delta without branching on raw times inside the row kernel.
 
@@ -280,7 +279,7 @@ Every orientation replays the same actions because time relations do not depend 
 
 ## 4. Incremental collision-count masks
 
-### Count active forbidders in bit slices
+### Store blocker counts in bit planes
 
 A Boolean mask cannot support removal when two existing placements forbid the same coordinate.
 The production mask stores an integer count for every coordinate, but transposes the count bits across each 64-cell word:
@@ -338,9 +337,9 @@ No full-height relation, added, removed, or dirty scratch arrays are materialize
 
 A word is free wherever every counter plane is zero:
 
-$$
+```math
 \operatorname{free} = \operatorname{valid}\mathbin{\&}\neg(C_0\mathbin{|}C_1\mathbin{|}\cdots).
-$$
+```
 
 The mask caches that derived word.
 An update marks only counter words whose value changed, and the first later cursor request recomputes each dirty word.
@@ -412,7 +411,7 @@ This reduces point-query traffic.
 ### Make Entry or Exit an explicit type
 
 `CraneEvent` is an enum rather than an ambiguous Boolean.
-`classify_candidate_relation` converts one NFP code into unrelated, incoming, outgoing, or spatial from the candidate's event perspective.
+[`classify_crane_precedence`](ogc2026/baseline/src/native/cpp/search/crane_order.cpp) converts one NFP code into unrelated, incoming, outgoing, or spatial from the candidate's event perspective.
 The same relation therefore receives the opposite edge interpretation for Entry and Exit where required by crane motion.
 
 ### Build generic self-inclusive reachability once
@@ -517,8 +516,8 @@ The compounding effect matters: temporal replay selects logical relation planes,
 
 ## Recorded benchmark evidence
 
-The eager OpenMP NFP batch was measured on this revision.
-Across all 40 Stage 2 problems, four-worker full-cache construction had a 2.500-second median, a 2.768-second mean, and a 0.757-to-8.824-second range.
+The following development measurements describe the team’s earlier controlled runs. The [current public experiment](reports/benchmarks/09_final_geometry/) covers a different dataset and a separate timer.
+Across all 40 Stage 2 training problems, four-worker full-cache construction had a 2.500-second median, a 2.768-second mean, and a 0.757-to-8.824-second range.
 Including slab preprocessing, mean startup was 4.460 seconds and the maximum was 12.112 seconds.
 A focused ablation of the removed outer initial-portfolio loop used four workers, seed 2026, the diverse eight-start portfolio, and a zero ALNS wall-time budget.
 Stage 1 test problem 1 improved from 0.022873 to 0.007712 initial seconds, or 2.966x, while Stage 2 problem 17 improved from 0.156454 to 0.102320 seconds, or 1.529x.
@@ -597,18 +596,11 @@ Arbitrary windows, decoded counters, synthetic graphs, and test payload conversi
 
 ## Reproducing a controlled comparison
 
-Build using all available local cores:
+From the repository root, use the [quick-start environment](docs/running.md#installation) and run the following commands.
 
 ```sh
-cd ogc2026/baseline/src/native
-conda run -n ogc2026-cpp-build cmake --preset mac-local
-conda run -n ogc2026-cpp-build cmake --build --preset mac-local --parallel
-```
-
-Return to the repository root and run `make data` before this fixed-work comparison.
-
-```sh
-conda run -n ogc2026 python ogc2026/run.py \
+make build data
+python ogc2026/run.py \
   --prob-dir stage2_problems --problems prob_1.json,prob_17.json,prob_40.json \
   --workers 1 \
   --nfp-threads 1 \
@@ -617,9 +609,9 @@ conda run -n ogc2026 python ogc2026/run.py \
   --temperature-fraction 0 \
   --operator-reaction 0 \
   --seed 2026 \
-  --json-output tmp/fixed-work.json
+  --json-output output/fixed-work.json
 ```
 
 Use the same problem files, compiler, preset, seed, iteration count, and preprocessing worker count for both revisions.
-Compare phase timing only after objective, feasibility, iteration count, candidate count, acceptance count, mask count, and placement digest agree.
+Compare phase timing only after objective, feasibility, iteration count, candidate count, acceptance count, mask count, and any separately captured placement digest agree.
 See the [benchmark notes](reports/README.md) for the scope of the historical measurements.

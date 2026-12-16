@@ -1,0 +1,17 @@
+{
+  "construction": {
+    "initial_portfolio": "diverse",
+    "nfp_threads": 4,
+    "repair_threads": 4,
+    "repair_noise_weight": 10,
+    "schedule_compression": "final_only",
+    "max_alns_iterations": 0
+  },
+  "search": {
+    "initial_portfolio": "diverse",
+    "nfp_threads": 4,
+    "repair_threads": 4,
+    "repair_noise_weight": 10,
+    "schedule_compression": "final_only"
+  }
+}

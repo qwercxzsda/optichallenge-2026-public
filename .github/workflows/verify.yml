@@ -28,3 +28,9 @@ jobs:
         run: make demo JOBS=2
       - name: Check with the official validator and run the full test suite
         run: make test JOBS=2
+      - name: Compare packed geometry with direct polygon intersections
+        run: make check-geometry JOBS=2
+      - name: Check PowerPoint examples against the compiled engine
+        run: python docs/figures/check.py
+      - name: Compare the three methods on the small example
+        run: make compare-demo JOBS=2
