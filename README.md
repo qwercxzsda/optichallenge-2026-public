@@ -2,7 +2,7 @@
 
 **[5th of 39 teams on the final leaderboard](https://github.com/ogchallenge/ogc/blob/main/2026/markdown/en/final-results.md#full-team-ranking)** · [**Expert Optimizer Award**](https://github.com/ogchallenge/ogc/blob/main/2026/markdown/en/final-ranking.md#final-results)
 
-LG CNS Optimization Grand Challenge 2026 · **KRW 10,000,000** (about [**US$7,546**](https://www.federalreserve.gov/releases/h10/20261214/) at the December 11, 2026 rate)
+LG CNS Optimization Grand Challenge 2026 · **KRW 10,000,000** ([≈ US$7,500](https://www.google.com/search?q=10000000+KRW+to+USD))
 
 We built a C++20 and Python solver that decides **where** to assemble each ship block, **when** to bring it into a bay, and **in what order** a crane can move the blocks. Two blocks can fit together and still trap one another under the crane.
 
