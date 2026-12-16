@@ -338,7 +338,7 @@ No full-height relation, added, removed, or dirty scratch arrays are materialize
 A word is free wherever every counter plane is zero:
 
 ```math
-\operatorname{free} = \operatorname{valid}\mathbin{\&}\neg(C_0\mathbin{|}C_1\mathbin{|}\cdots).
+\mathrm{free} = \mathrm{valid}\mathbin{\&}\neg(C_0\mathbin{|}C_1\mathbin{|}\cdots).
 ```
 
 The mask caches that derived word.

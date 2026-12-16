@@ -678,9 +678,9 @@ removed blocks is fixed for that operator at ALNS startup:
 
 ```math
 q =
-\operatorname{clamp}
+\mathrm{clamp}
 \left(
-\operatorname{round}_{\mathrm{even}}(nf),
+\mathrm{round}_{\mathrm{even}}(nf),
 12,
 20
 \right),

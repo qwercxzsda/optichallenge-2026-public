@@ -45,7 +45,7 @@ All exits precede all entries at a timestamp. The one-tick minimum prevents a bl
 ```math
 \begin{aligned}
 B_K(j)&=\{k\in K\mid j_k=j\},\\
-N_K(t,j)&=\{k\in B_K(j)\mid a_k\le t<b_k\}.
+N_K(t,j)&=\{k\in B_K(j)\mid a_k\le t\lt b_k\}.
 \end{aligned}
 ```
 
@@ -112,7 +112,7 @@ Let $A_u$ and $B_v$ be their local layer polygons. For a vertical crane, the rel
 
 ```math
 J(\delta)=\{(u,v)\mid
-\operatorname{area}(A_u\cap(B_v+\delta))>0\}.
+\mathrm{area}(A_u\cap(B_v+\delta))\gt 0\}.
 ```
 
 Edges or vertices touching alone have area zero. Translation invariance makes $J$ independent of the absolute bay coordinates.
@@ -134,7 +134,7 @@ L(\delta)&=\mathbf{1}[\exists (u,v)\in J(\delta)\colon u\le v],\\
 - **2** means A is below B. A must enter first and leave last if they coexist.
 - **3** means both bits are set. The pair cannot coexist at that displacement.
 
-A same-layer intersection sets both bits at once. Separate intersections with $u>v$ and $u<v$ also set both, even without any same-layer contact. Thus only code 3 prohibits *every* overlapping stay. Codes 1 and 2 each specify one direction.
+A same-layer intersection sets both bits at once. Separate intersections with $u\gt v$ and $u\lt v$ also set both, even without any same-layer contact. Thus only code 3 prohibits *every* overlapping stay. Codes 1 and 2 each specify one direction.
 
 Swapping the blocks transposes $J$ and exchanges the inequalities. Therefore
 
@@ -149,15 +149,15 @@ The implementation stores only the canonical block order. Reversing a query chan
 
 ### When two placements can coexist
 
-Consider two stays $I_A=[a,b)$ and $I_B=[e,f)$ in the same bay. They overlap exactly when $e<b$ and $a<f$. Different bays and disjoint stays impose no pairwise restriction, even for code 3.
+Consider two stays $I_A=[a,b)$ and $I_B=[e,f)$ in the same bay. They overlap exactly when $e\lt b$ and $a\lt f$. Different bays and disjoint stays impose no pairwise restriction, even for code 3.
 
 For code 1, B must already be present when A enters and must remain until A leaves. Thus $e\le a$ and $b\le f$. For code 2 the inequalities reverse. With $c=\nu_{AB}(\delta)$, an overlapping pair violates at least one condition precisely when
 
 ```math
 \begin{aligned}
 P&=[c=3],\\
-Q&=[c=1]\land(a<e\lor f<b),\\
-R&=[c=2]\land(e<a\lor b<f).
+Q&=[c=1]\land(a\lt e\lor f\lt b),\\
+R&=[c=2]\land(e\lt a\lor b\lt f).
 \end{aligned}
 ```
 
@@ -219,7 +219,7 @@ The exact definition above is the reference for validation. Native search uses a
 Let $s=2^r$ be the number of rows per coordinate unit. The default is $r=3$, hence $s=8$. Set $\varepsilon=10^{-9}$. For a nonempty polygon $P$, enumerate the scaled rows
 
 ```math
-\lfloor s y_{\min}(P)\rfloor\le q<\lceil s y_{\max}(P)\rceil.
+\lfloor s y_{\min}(P)\rfloor\le q\lt \lceil s y_{\max}(P)\rceil.
 ```
 
 Clip $P$ to the band from $q/s-\varepsilon$ through $(q+1)/s+\varepsilon$, spanning its padded horizontal bounds. Each connected piece $C$ contributes an interval
@@ -243,7 +243,7 @@ Every point in the polygon belongs to a covered piece, so $P\subseteq\widehat P_
 For axis $z\in\{x,y\}$, write $[A_z^-,A_z^+]$ and $[B_z^-,B_z^+]$ for the projections of the two bounding boxes. Open interiors can intersect only for
 
 ```math
-A_z^- - B_z^+ < \delta_z < A_z^+ - B_z^-.
+A_z^- - B_z^+ \lt \delta_z \lt A_z^+ - B_z^-.
 ```
 
 After padding and integer rounding, the kernel uses the inclusive bounds
@@ -276,7 +276,7 @@ h&=\min(d_x^+,\lfloor a_1-b_0+\varepsilon\rfloor).
 \end{aligned}
 ```
 
-Skip the pair if $l>h$. Otherwise it contributes its layer bits to every offset from $l$ through $h$. For example, $[2,6]$ and $[1,3]$ give offsets $-1$ through $5$ before clipping. The two extreme shifts are pure contact for ideal intervals, illustrating why a conservative hit need not imply positive area.
+Skip the pair if $l\gt h$. Otherwise it contributes its layer bits to every offset from $l$ through $h$. For example, $[2,6]$ and $[1,3]$ give offsets $-1$ through $5$ before clipping. The two extreme shifts are pure contact for ideal intervals, illustrating why a conservative hit need not imply positive area.
 
 A positive-area intersection has a point away from strip boundaries. At an integer translation that point lies in aligned rows, and the two horizontal intervals cover its x coordinate. This explains why the cover retains each true interaction in exact arithmetic. Floating-point polygon operations still require independent validation.
 
@@ -294,7 +294,7 @@ Scan left to right. At index $x$, set
 
 ```math
 r_x=\max_{0\le t\le x}E[t],\qquad
-m_x=\mathbf{1}[x<r_x].
+m_x=\mathbf{1}[x\lt r_x].
 ```
 
 An interval covers $x$ precisely when it starts by $x$ and its exclusive end exceeds $x$. Thus the prefix maximum writes the union. For $[1,4]$ and $[3,6]$, the stored ends are 5 and 7. Indices 0 through 7 produce `01111110` in increasing index order.
@@ -306,7 +306,7 @@ One row of width $W$ with $h$ interval hits takes $O(h+W)$ time for accumulation
 The number of canonical tables is
 
 ```math
-\sum_{i<j}\lvert\mathcal O_i\rvert\,\lvert\mathcal O_j\rvert.
+\sum_{i\lt j}\lvert\mathcal O_i\rvert\,\lvert\mathcal O_j\rvert.
 ```
 
 C++ builds them before the initial schedules. A table of width $W$ and height $H_{\mathrm{rows}}$ occupies
@@ -324,7 +324,7 @@ for its two packed planes, excluding metadata and scratch space. One 64-bit word
 Fix the candidate block, bay $j$, orientation and duration $d$. At proposed entry $e$, let $B(e,p)$ denote its placement at position $p$ with exit $e+d$. The set of placements that may interact with the candidate is
 
 ```math
-C_e=\{k\in B_K(j)\mid a_k<e+d,\ e<b_k\}.
+C_e=\{k\in B_K(j)\mid a_k\lt e+d,\ e\lt b_k\}.
 ```
 
 Write $f_k(e,p)$ for the pairwise rejection indicator $F(k,B(e,p))$ from section 3 using the packed relation. It is zero outside $C_e$. The count and the set of positions passing the pairwise test are
@@ -393,7 +393,7 @@ The free word is the valid-domain mask AND the complement of the OR of all count
 Let an existing block occupy $[a,b)$ and a candidate occupy $[e,e+d)$ with $d\ge1$. The overlap condition is
 
 ```math
-a-d<e<b.
+a-d\lt e\lt b.
 ```
 
 For integer $e$, overlap begins at $a-d+1$ and ends at $b$. Within the overlap, one interval contains the other when
@@ -402,7 +402,7 @@ For integer $e$, overlap begins at $a-d+1$ and ends at $b$. Within the overlap, 
 \min(a,b-d)\le e\le\max(a,b-d).
 ```
 
-To see this, when $d<b-a$ the candidate fits inside the existing stay for $a\le e\le b-d$. When $d>b-a$, the existing stay fits inside the candidate for $b-d\le e\le a$. Equal lengths give one coincident window at $e=a$.
+To see this, when $d\lt b-a$ the candidate fits inside the existing stay for $a\le e\le b-d$. When $d\gt b-a$, the existing stay fits inside the candidate for $b-d\le e\le a$. Equal lengths give one coincident window at $e=a$.
 
 The four possible transition times, in nondecreasing order, are therefore
 
@@ -422,7 +422,7 @@ These transition times tell the solver **when to update a mask**. A separate rul
 T_0&=\{R\}\cup\{b_k\mid k\in B_K(j)\},\\
 T_1&=T_0\cup\bigcup_{k\in B_K(j)}\{a_k,b_k-d\},\\
 T_2&=T_0\cup\{\min(a_k,b_k-d)\mid k\in J_d\},\\
-J_d&=\{k\in B_K(j)\mid \min(d,b_k-a_k)>1\}.
+J_d&=\{k\in B_K(j)\mid \min(d,b_k-a_k)\gt 1\}.
 \end{aligned}
 ```
 
@@ -434,7 +434,7 @@ For example, let $[a,b)=[4,9)$, $R=3$, $d=3$ and the fixed offset have code 2. T
 
 **Why the smaller set works for fixed-duration insertion.** Moving forward by one tick, the start of overlap can only add restrictions. Entering containment can remove a restriction. Leaving containment can only add one. At $b$ the source disappears. If either duration is one, containment starts together with overlap, so there is no earlier crossing restriction to remove. This leaves only the events in $T_2$, plus release, as possible first openings of the pairwise mask.
 
-A tied cycle cannot hide an earlier feasible position between these events. Suppose a fixed position works at $e>R$ and $e\notin T_2$. Its pairwise mask was already clear at $e-1$. If a cycle at that earlier start prevented insertion, it had to contain the candidate and an outgoing edge from it. For an entry edge, the candidate had to enter before a tied block. For an exit edge, it had to leave before a tied block. Delaying one tick violates that precedence while they still overlap. The only escape is that the other block has already left by $e$, which would make $e$ an exit event. Thus the first feasible start for that position is retained, assuming a valid existing schedule and the same geometric predicates at both times.
+A tied cycle cannot hide an earlier feasible position between these events. Suppose a fixed position works at $e\gt R$ and $e\notin T_2$. Its pairwise mask was already clear at $e-1$. If a cycle at that earlier start prevented insertion, it had to contain the candidate and an outgoing edge from it. For an entry edge, the candidate had to enter before a tied block. For an exit edge, it had to leave before a tied block. Delaying one tick violates that precedence while they still overlap. The only escape is that the other block has already left by $e$, which would make $e$ an exit event. Thus the first feasible start for that position is retained, assuming a valid existing schedule and the same geometric predicates at both times.
 
 This argument concerns fixed positions and durations. It gives no global optimality guarantee for the choice of bay, orientation, position or neighborhood.
 
@@ -463,12 +463,12 @@ Let $V_e$ be the ordered sequence of positions in $\mathcal F_e$ that preserve a
 
 ```math
 \begin{aligned}
-e^*&=\min\{e\in T\mid V_e\ne\varnothing\},\\
-\Phi_{jo}&=\operatorname{take}_q(V_{e^*}).
+e^{\ast}&=\min\{e\in T\mid V_e\ne\varnothing\},\\
+\Phi_{jo}&=\mathrm{take}_q(V_{e^{\ast}}).
 \end{aligned}
 ```
 
-Each position in $\Phi_{jo}$ becomes a placement with stay $[e^*,e^*+d)$. The default $q$ is three. If only one valid position exists at the first feasible start, the task returns just that one. It does not add candidates from later starts.
+Each position in $\Phi_{jo}$ becomes a placement with stay $[e^{\ast},e^{\ast}+d)$. The default $q$ is three. If only one valid position exists at the first feasible start, the task returns just that one. It does not add candidates from later starts.
 
 Existence follows from the last retained event. The maximum of release and all existing exits is in every mode. At that time no previous block remains in the bay. Any point of the nonempty containment domain therefore works.
 
@@ -512,7 +512,7 @@ C_g(k)=
 +\lambda_{\mathrm{area}}\frac{B(\{k\})}{A_{j_k}}.
 ```
 
-These are additive costs. They can affect the result even when the other terms differ. Initial construction minimizes $s_g$. The competition repair policy minimizes $s_g+\eta U$ with an independent draw $U\sim\operatorname{Uniform}[0,1)$ per candidate and $\eta=10$. Noise is drawn in merged task order. The first minimum wins a score tie.
+These are additive costs. They can affect the result even when the other terms differ. Initial construction minimizes $s_g$. The competition repair policy minimizes $s_g+\eta U$ with an independent draw $U\sim\mathrm{Uniform}[0,1)$ per candidate and $\eta=10$. Noise is drawn in merged task order. The first minimum wins a score tie.
 
 [Candidate ordering](ogc2026/baseline/src/native/cpp/search/insertion/candidate_order.cpp) · [Insertion loop](ogc2026/baseline/src/native/cpp/search/insertion/block_inserter.cpp) · [Scoring](ogc2026/baseline/src/native/cpp/search/objective.cpp)
 
@@ -533,12 +533,12 @@ Every normal insertion preserves the pair and event tests. The primary rule uses
 
 ### Neighborhood search
 
-Adaptive large neighborhood search (ALNS) maintains a current solution $S$ and a best solution $S^*$. Initially both equal the best greedy start. Each iteration samples a destroy rule and a repair rule independently.
+Adaptive large neighborhood search (ALNS) maintains a current solution $S$ and a best solution $S^{\ast}$. Initially both equal the best greedy start. Each iteration samples a destroy rule and a repair rule independently.
 
-For a destroy fraction $f$ and $n>0$ blocks, the default removal count is
+For a destroy fraction $f$ and $n\gt 0$ blocks, the default removal count is
 
 ```math
-q=\min\bigl(n,\max(12,\min(20,\operatorname{roundEven}(nf)))\bigr).
+q=\min\bigl(n,\max(12,\min(20,\mathrm{roundEven}(nf)))\bigr).
 ```
 
 The rounding rule takes the nearest integer with ties to even. Let $D$ contain the selected placements. Remove them from $S$ and reinsert their block IDs using the repair rule and the same candidate engine. Denote the resulting complete schedule by $S'$. The decision uses
@@ -547,11 +547,11 @@ The rounding rule takes the nearest integer with ties to even. Let $D$ contain t
 \Delta=Z(S')-Z(S).
 ```
 
-Accepting replaces $S$ with the repaired schedule, possibly after the compression step below. Rejecting preserves $S$. If the accepted result improves on $S^*$, save it separately. An uphill move can change $S$ while leaving $S^*$ intact.
+Accepting replaces $S$ with the repaired schedule, possibly after the compression step below. Rejecting preserves $S$. If the accepted result improves on $S^{\ast}$, save it separately. An accepted uphill move can change the current schedule without losing the best one.
 
 ### Acceptance
 
-In timed mode, progress $u$ is the fraction of the available ALNS budget elapsed, clamped to $[0,1]$. The deadline includes preprocessing and initial construction. The remaining budget is measured at the start of ALNS. In a fixed run of $I>1$ steps, iteration $t$ uses $u=t/(I-1)$ starting from zero. For a single step use $u=0$.
+In timed mode, progress $u$ is the fraction of the available ALNS budget elapsed, clamped to $[0,1]$. The deadline includes preprocessing and initial construction. The remaining budget is measured at the start of ALNS. In a fixed run of $I\gt 1$ steps, iteration $t$ uses $u=t/(I-1)$ starting from zero. For a single step use $u=0$.
 
 With initial schedule $S_0$, temperature fraction $\tau$ and terminal ratio $\gamma$,
 
@@ -560,7 +560,7 @@ With initial schedule $S_0$, temperature fraction $\tau$ and terminal ratio $\ga
 T_0&=
 \begin{cases}
 0 & \tau\le0,\\
-\max(1,\tau\max(0,Z(S_0))) & \tau>0,
+\max(1,\tau\max(0,Z(S_0))) & \tau\gt 0,
 \end{cases}\\
 T(u)&=T_0\gamma^u.
 \end{aligned}
@@ -572,7 +572,7 @@ The competition defaults are $\tau=0.01$ and $\gamma=0.001$. The geometry-heavy 
 \Pr(\mathrm{accept})=
 \begin{cases}
 1 & \Delta\le0,\\
-\exp(-\Delta/T(u)) & \Delta>0,\ T(u)>10^{-9},\\
+\exp(-\Delta/T(u)) & \Delta\gt 0,\ T(u)\gt 10^{-9},\\
 0 & \text{otherwise}.
 \end{cases}
 ```
@@ -583,7 +583,7 @@ The time limit is checked before admitting an iteration. An admitted repair runs
 
 Both selected rules receive the same reward. A new global best earns 8, another improvement 3, a tie 0.25, an accepted worse solution 0.1 and a rejection 0. The two families update separately.
 
-For an operator $h$ let $r_h$ be its reward total and $t_h$ its accumulated **repair time** in the current window. Starting from unit weights, update selected operators with $t_h>10^{-9}$ by
+For an operator $h$ let $r_h$ be its reward total and $t_h$ its accumulated **repair time** in the current window. Starting from unit weights, update selected operators with $t_h\gt 10^{-9}$ by
 
 ```math
 w'_h=(1-\alpha)\max(0.05,w_h)

@@ -192,13 +192,13 @@ All initial and repair operators use this base score in [objective.cpp](ogc2026/
 
 ```math
 \begin{aligned}
-\operatorname{Score}(k\mid K)
+\mathrm{Score}(k\mid K)
 ={}&\lambda_{\mathrm{obj}}\bigl(
  \lambda_Tw_1T_k
  +\lambda_Lw_2\Delta\tilde Z_2(k\mid K)
  +\lambda_Sw_3\rho_k\bigr)\\
 &+\lambda_{\mathrm{wait}}\max(0,\mathrm{Entry}_k-R_{i_k})
- +\lambda_{\mathrm{top}}\,\operatorname{AABBTop}(k)
+ +\lambda_{\mathrm{top}}\,\mathrm{AABBTop}(k)
  +C_{\mathrm{bbox}}(k\mid K).
 \end{aligned}
 ```
@@ -217,7 +217,7 @@ the area of planar region $X$:
 C_{\mathrm{bbox}}=
 \lambda_{\Delta BB}
 \frac{\max(0,\mathcal A(BB(K\cup\{k\}))-\mathcal A(BB(K)))}{A_{j_k}}
-{}+\lambda_{\mathrm{block}}\frac{\mathcal A(\operatorname{AABB}(k))}{A_{j_k}}.
+{}+\lambda_{\mathrm{block}}\frac{\mathcal A(\mathrm{AABB}(k))}{A_{j_k}}.
 ```
 
 Only placements in the same bay whose occupancy overlaps the candidate contribute to the enclosing
@@ -234,9 +234,9 @@ Initial construction uses the deterministic score above without noise.
 For ALNS repair, the production candidate score is
 
 ```math
-\operatorname{RepairScore}(k\mid K)
-=\operatorname{Score}(k\mid K)+10U,
-\qquad U\sim\operatorname{Uniform}[0,1).
+\mathrm{RepairScore}(k\mid K)
+=\mathrm{Score}(k\mid K)+10U,
+\qquad U\sim\mathrm{Uniform}[0,1).
 ```
 
 OpenMP tasks return placements and deterministic score components without drawing noise.
@@ -282,7 +282,7 @@ The preference-heavy large subgroup and every other group retain final-only comp
 The suffix `qNN` is the configured fraction of all blocks. The actual count is
 
 ```math
-q=\operatorname{clamp}(\operatorname{round}_{\mathrm{even}}(n\cdot\mathrm{fraction}),
+q=\mathrm{clamp}(\mathrm{round}_{\mathrm{even}}(n\cdot\mathrm{fraction}),
 \mathrm{min\_destroy},\mathrm{max\_destroy}),
 ```
 
