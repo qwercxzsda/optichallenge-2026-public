@@ -1,0 +1,12 @@
+name: ogc2026-cpp-build
+channels:
+  - conda-forge
+dependencies:
+  - python=3.12
+  - llvm-openmp
+  - pybind11>=3.0.3
+  - cmake
+  - ninja
+  # clang-format 22 replaces BlockIndent with separate bracket-breaking options.
+  - clang-format<22
+  - clang-tools<22

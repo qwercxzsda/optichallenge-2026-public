@@ -1,0 +1,14 @@
+[tool.pymarkdown]
+plugins.line-length.enabled = false
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["ANN", "E", "F", "I", "UP", "B", "SIM", "RUF", "W", "C4", "RET", "ARG", "PTH", "PLE"]
+
+[tool.pyright]
+pythonVersion = "3.12"
+typeCheckingMode = "standard"
+extraPaths = ["ogc2026/baseline"]

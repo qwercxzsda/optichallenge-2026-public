@@ -1,0 +1,106 @@
+{
+  "version": 6,
+  "cmakeMinimumRequired": {
+    "major": 3,
+    "minor": 25,
+    "patch": 0
+  },
+  "configurePresets": [
+    {
+      "name": "base",
+      "hidden": true,
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON"
+      }
+    },
+    {
+      "name": "mac-local",
+      "displayName": "macOS local release",
+      "inherits": "base",
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Darwin"
+      },
+      "environment": {
+        "CC": "/usr/bin/cc",
+        "CXX": "/usr/bin/c++",
+        "CFLAGS": "",
+        "CXXFLAGS": "",
+        "LDFLAGS": ""
+      },
+      "cacheVariables": {
+        "CMAKE_CXX_COMPILER": "/usr/bin/c++",
+        "OGC2026_ENABLE_FULL_LTO": "ON",
+        "OGC2026_SUBMISSION_BUILD": "OFF"
+      }
+    },
+    {
+      "name": "mac-asan",
+      "displayName": "macOS local ASan/UBSan",
+      "inherits": "mac-local",
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "RelWithDebInfo",
+        "OGC2026_ENABLE_FULL_LTO": "OFF",
+        "OGC2026_ENABLE_SANITIZERS": "ON",
+        "OGC2026_ENABLE_HOT_DIAGNOSTICS": "ON"
+      }
+    },
+    {
+      "name": "linux-submission",
+      "displayName": "Ubuntu 24.04 Zen 5 submission",
+      "inherits": "base",
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Linux"
+      },
+      "environment": {
+        "CC": "/usr/bin/gcc-14",
+        "CXX": "/usr/bin/g++-14",
+        "CFLAGS": "",
+        "CXXFLAGS": "",
+        "CPPFLAGS": "",
+        "LDFLAGS": "",
+        "LIBRARY_PATH": ""
+      },
+      "cacheVariables": {
+        "CMAKE_CXX_COMPILER": "/usr/bin/g++-14",
+        "OGC2026_ENABLE_FULL_LTO": "ON",
+        "OGC2026_SUBMISSION_BUILD": "ON",
+        "OGC2026_TARGET_CPU": "znver5"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "mac-local",
+      "configurePreset": "mac-local",
+      "targets": ["_solver_cpp"]
+    },
+    {
+      "name": "mac-format",
+      "configurePreset": "mac-local",
+      "targets": ["format"]
+    },
+    {
+      "name": "mac-check",
+      "configurePreset": "mac-local",
+      "targets": ["check"]
+    },
+    {
+      "name": "mac-asan",
+      "configurePreset": "mac-asan",
+      "targets": ["_solver_cpp"]
+    },
+    {
+      "name": "linux-submission",
+      "configurePreset": "linux-submission",
+      "targets": ["_solver_cpp"]
+    }
+  ]
+}

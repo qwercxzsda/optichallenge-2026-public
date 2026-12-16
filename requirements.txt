@@ -1,0 +1,6 @@
+# CPython 3.12 and a system C++20 compiler with OpenMP are required.
+numpy>=2,<3
+shapely>=2.1,<3
+cmake>=3.25
+ninja
+pybind11>=3.0.3,<4

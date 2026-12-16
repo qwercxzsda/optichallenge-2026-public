@@ -1,0 +1,11 @@
+name: ogc-public
+channels:
+  - conda-forge
+dependencies:
+  - python=3.12
+  - numpy>=2,<3
+  - shapely>=2.1,<3
+  - cmake>=3.25
+  - ninja
+  - pybind11>=3.0.3,<4
+  - llvm-openmp  # [osx]
