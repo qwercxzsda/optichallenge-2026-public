@@ -78,6 +78,12 @@ print(check["objective"])
 PY
 ```
 
+## Comparing runs
+
+Fixed iterations control the amount of work. Standard C++ permits different shuffle and bounded-integer sampling implementations. With the same seed, Apple's libc++ and GNU libstdc++ can therefore select different neighborhoods. The regression test checks exact block IDs and the next random draw for each library. The production solver still uses the original random-number engine.
+
+Operator rewards can also depend on measured repair time. Use the same compiler, standard library, thread counts and instance when comparing results. To isolate throughput, set `--operator-reaction 0` and `--temperature-fraction 0` as described in the [implementation notes](../IMPLEMENTATION_DETAILS.md#reproducing-a-controlled-comparison).
+
 ## Build details
 
 - Use Python 3.12. For separate build and runtime environments, activate the build environment and pass absolute paths with `make demo BUILD_PYTHON=/path/to/build/python PYTHON=/path/to/runtime/python`. Both interpreters must use the same Python ABI.

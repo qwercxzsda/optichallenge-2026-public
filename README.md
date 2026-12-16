@@ -58,7 +58,7 @@ make demo
 
 ### What to expect
 
-`make demo` compiles the native extension and solves [a two-bay example](examples/harbor.json) using one thread, seed 2026, and 250 ALNS iterations. In our macOS run the objective fell from **140 to 40**. The example uses synthetic data. The official leaderboard uses a different points system.
+`make demo` compiles the native extension and solves [a two-bay example](examples/harbor.json) using one thread, seed 2026, and 250 ALNS iterations. In our macOS run the objective fell from **140 to 40**. The example uses synthetic data. Different C++ standard libraries and repair timings can change the trajectory, even with a fixed seed. The official leaderboard uses a different points system.
 
 ```text
 harbor_16 | 16 blocks | 250 iterations
@@ -128,4 +128,4 @@ These are historical measurements. [Benchmark notes](reports/README.md) explain 
 | [Entry point](ogc2026/baseline/myalgorithm.py) · [Python API](ogc2026/baseline/src/solver.py) · [Tests](ogc2026/baseline/src/tests/) | Solver interface, orchestration and differential tests |
 | [Reports](reports/README.md) | Team report, final slides, raw measurements and official archive |
 
-The solver is a source snapshot of the team's `main` commit `25478eb1196406c27612973160d45ff8bc9d6d35`. The [organizer's preliminary code archive](https://github.com/ogchallenge/ogc/blob/main/2026/markdown/en/preliminary-algorithms.md) preserves a separate, earlier submission.
+The solver is a source snapshot of the team's `main` commit `25478eb1196406c27612973160d45ff8bc9d6d35`. For portability, the test-only bindings identify libstdc++ and the destroy-selection regression test checks the corresponding reference stream. The search algorithm is unchanged. The [organizer's preliminary code archive](https://github.com/ogchallenge/ogc/blob/main/2026/markdown/en/preliminary-algorithms.md) preserves a separate, earlier submission.

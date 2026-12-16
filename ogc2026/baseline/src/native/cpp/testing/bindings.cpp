@@ -20,6 +20,12 @@ namespace py = pybind11;
 namespace ogc::testing {
 
 void bind_debug_api(py::module_& module, py::class_<SolverProblem>& solver_problem) {
+    // The distributions and shuffle in <random> are library-specific, even with mt19937_64.
+#if defined(__GLIBCXX__)
+    module.attr("_debug_uses_libstdcpp") = true;
+#else
+    module.attr("_debug_uses_libstdcpp") = false;
+#endif
     solver_problem
         .def(
             "_debug_nfp_relation_code", &debug_nfp_relation_code, py::arg("first_block_id"),

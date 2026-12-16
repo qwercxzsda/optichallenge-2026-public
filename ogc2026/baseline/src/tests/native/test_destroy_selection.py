@@ -4,6 +4,7 @@ import unittest
 from typing import Any
 
 from src import Instance, Placement, SolverParams
+from src.native.solver import load_native_extension
 from src.native.testing import DestroySelectionDebugResult, NativeTestProblem
 
 _MIXED_WEIGHTS = (0.35, 0.05, 0.25, 0.20, 0.10, 0.05)
@@ -112,6 +113,19 @@ class NativeDestroySelectionTests(unittest.TestCase):
             11: ((2, 3, 6, 9, 10, 14), 0x3FEEFDD07E53ABBC),
             12: ((2, 3, 4, 5, 6, 10), 0x3F7C1622626E581F),
         }
+        # The original fixtures use Apple's libc++. GNU libstdc++ combines adjacent
+        # shuffle draws and maps integers differently. Pin both the selected IDs
+        # and the subsequent canonical draw for each affected criterion.
+        if load_native_extension()._debug_uses_libstdcpp:
+            expected.update(
+                {
+                    0: ((0, 1, 5, 10, 11, 14), 0x3FEDB4A6F437DBA6),
+                    4: ((1, 2, 6, 7, 10, 14), 0x3FD3C7BCD6C5F6AE),
+                    7: ((2, 4, 9, 11, 12, 14), 0x3F7B896D421A804D),
+                    10: ((0, 2, 6, 10, 11, 14), 0x3FEF0279DBB424B4),
+                    11: ((0, 2, 6, 10, 11, 14), 0x3FEF0279DBB424B4),
+                }
+            )
         for criterion, (block_ids, next_random_bits) in expected.items():
             with self.subTest(criterion=criterion):
                 weights = _MIXED_WEIGHTS if criterion == 12 else _ZERO_WEIGHTS
