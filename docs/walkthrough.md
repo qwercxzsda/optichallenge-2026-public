@@ -152,7 +152,7 @@ A **relation code** describes one pair of blocks. A **blocker count** describes 
 
 Why count? If two blocks rule out a position and one leaves, the count goes from 2 to 1. Clearing a single Boolean flag would incorrectly open the position. Conversely, a single code-3 relation contributes **at most one** to the count.
 
-The engine stores each binary digit of the count in its own plane. A count of 2 is binary `010`, so the middle plane is set in this three-plane example. A packed update adds or subtracts one across selected positions by propagating carries or borrows between planes.
+The engine stores each binary digit of the count in its own plane. The number of planes depends on all the blocks scheduled in the bay, including those absent during the proposed stay. The diagram uses three planes, enough to count up to seven blocks. A count of 2 is binary `010`, so only the middle plane is set. A packed update adds or subtracts one across selected positions by propagating carries or borrows between planes.
 
 <p align="center">
   <img src="figures/counter-planes.png" width="760" alt="The count matrix decomposes into low, middle and high bit planes. A value of two sets the middle bit alone." />
@@ -190,7 +190,7 @@ The solver uses this same engine to build eight initial schedules and to repair 
   <img src="figures/alns.png" width="830" alt="After precomputing pair relations and constructing initial schedules, the solver removes blocks, finds and scores replacements, accepts or rejects the new schedule, and retains the best." />
 </p>
 
-**Remove a neighborhood.** One optional rule picks a block that lost much of its bay preference, then removes occupants of its preferred bay whose stays overlap or lie nearby. The four removals below illustrate the idea. In the tuned solver the usual limits are 12–20 blocks, capped by the available count.
+**Remove a neighborhood.** One optional rule picks a block from the four with the largest preference losses, then targets occupants of its preferred bay. It prioritizes overlapping stays and compares their midpoints. The four removals below illustrate the idea. In the tuned solver the usual limits are 12–20 blocks, capped by the available count.
 
 <p align="center">
   <img src="figures/target-bay.png" width="690" alt="The dark blue block would prefer bay 2. Removing it and nearby occupants of that bay gives the repair step an opportunity to reassign them." />

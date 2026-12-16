@@ -179,10 +179,10 @@ No clocks are sampled inside candidate workspaces; their structural counters are
 `phi_seconds` remains outer wall time and `candidates_generated` counts only deterministically merged candidates.
 
 Tasks write to preassigned result slots and are merged in the original order, preserving serial score ties.
-For a zero-wait operator, an atomic `zero_wait_cutoff` stores the smallest task index known to return release-time candidates; only larger indices may be skipped, and speculative results after the final cutoff are ignored.
+For a zero-wait operator, `earliest_zero_wait_task_index` stores the lowest task index known to return a release-time candidate. Workers may skip only later tasks. The merge discards any candidates beyond the final cutoff.
 No other task-control atomic is used.
 
-Because the last candidate entry event occurs after all existing bay occupancy, every task with a nonempty domain must produce a candidate.
+At the last retained entry time, all existing blocks in the bay have exited. Every executed task with a nonempty domain can therefore produce a candidate.
 Violation of this invariant or any task exception makes the current and remaining blocks use sequential empty-bay forced placement.
 Only the resulting `forced_placements` count is retained.
 
@@ -225,7 +225,7 @@ bounding box. With defaults, the two scales are `200 * compactness_weight` and
 `160 * compactness_weight`.
 The base repair portfolio has one bounding-box operator, and both multi-bay groups add one specialist described below.
 
-The five zero-wait repair operators in the geometry group replace their deterministic block traversal with a rolling top-three order.
+The five zero-wait repair operators in the geometry group apply a rolling top-three shuffle to the ordered block list before insertion.
 At each insertion step, ordered rank $r$ in the current window is sampled with probability proportional to $0.7^{r-1}$, the selected block is swapped into the current position, and the window advances.
 The other eight geometry repairs and every repair in the other groups retain their original block-order behavior.
 The implementation leaves the order and random stream unchanged with window size one; with rank decay one and a window covering every remaining block, it becomes a uniform random permutation.

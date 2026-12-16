@@ -192,7 +192,7 @@ c=2&\implies A\to B\text{ at entry},\quad B\to A\text{ at exit}.
 
 Add an edge only to a graph containing both vertices. Code 0 adds none. Code 3 has already failed the pair test.
 
-**Feasibility criterion.** With the original polygon relations, a complete assignment satisfying containment and duration is executable precisely when all pair tests pass and every event graph is acyclic.
+**Feasibility criterion.** With the original polygon relations, a complete assignment satisfying bay containment, release times and minimum durations is executable precisely when all pair tests pass and every event graph is acyclic.
 
 Necessity follows from the vertical path of the crane. A legal order must respect every edge. For sufficiency, process times in ascending order. At each time, topologically order the exits in each bay and then the entries. For a block staying through that event, the pair test rules out any obstruction to the moving block. For another block moving at the same event, the edge order clears its path. Exits precede arrivals, and same-layer intersections during occupancy have already been excluded.
 
@@ -228,7 +228,7 @@ Clip $P$ to the band from $q/s-\varepsilon$ through $(q+1)/s+\varepsilon$, spann
 I(C)=[x_{\min}(C)-\varepsilon,\ x_{\max}(C)+\varepsilon].
 ```
 
-Merge touching or overlapping intervals in the same row. Keep separated pieces separate. Let $\mathcal S_s(P)$ be the resulting set of row and interval pairs. It describes a cover
+Within each row, sort the padded intervals by their left endpoints. Merge intervals that overlap or have a gap of at most `1e-9`. Keep larger gaps open. Let $\mathcal S_s(P)$ be the resulting set of row and interval pairs. It describes a cover
 
 ```math
 \widehat P_s=
@@ -472,7 +472,7 @@ Each position in $\Phi_{jo}$ becomes a placement with stay $[e^{\ast},e^{\ast}+d
 
 Existence follows from the last retained event. The maximum of release and all existing exits is in every mode. At that time no previous block remains in the bay. Any point of the nonempty containment domain therefore works.
 
-The solver concatenates task outputs in $\mathcal L_g$ order. A zero-wait rule truncates this list after the first task that offers entry at release. Parallel tasks can finish out of order, but results beyond the final cutoff are ignored. A zero wait means $e=R$, which is stronger than an on-time finish.
+The solver concatenates task outputs in $\mathcal L_g$ order. A zero-wait rule truncates this list after the first task that offers entry at release. Parallel tasks can finish out of order, but results beyond the final cutoff are ignored. Zero wait means $e=R$. The cutoff tests the entry time against release. A later start can still finish on time.
 
 ### Work per insertion task
 
@@ -566,7 +566,7 @@ T(u)&=T_0\gamma^u.
 \end{aligned}
 ```
 
-The competition defaults are $\tau=0.01$ and $\gamma=0.001$. The geometry-heavy profile uses $\gamma=0.01$. The implemented acceptance probability is
+The solver clamps the terminal ratio to the interval `[1e-12, 1]`. The competition defaults are $\tau=0.01$ and $\gamma=0.001$. The geometry-heavy profile uses $\gamma=0.01$. The implemented acceptance probability is
 
 ```math
 \Pr(\mathrm{accept})=
@@ -577,7 +577,7 @@ The competition defaults are $\tau=0.01$ and $\gamma=0.001$. The geometry-heavy 
 \end{cases}
 ```
 
-The time limit is checked before admitting an iteration. An admitted repair runs to completion. The [competition entry point](ogc2026/baseline/myalgorithm.py) reserves five seconds for return handling.
+The time limit is checked before admitting an iteration. An admitted repair runs to completion. The [competition entry point](ogc2026/baseline/myalgorithm.py) subtracts a five-second return allowance. The runtime policy sets a minimum solver budget of 0.1 seconds.
 
 ### Learning which rules to use
 
@@ -611,9 +611,9 @@ Compression fixes the bay, orientation and coordinates of every block. For each 
 t_v\ge t_u+g.
 ```
 
-Each entry has its release time as a lower bound. Each block contributes an entry-to-exit edge of weight $d_i$. For interacting pairs in a common bay, preserve the relationship witnessed by the incumbent.
+Each entry has its release time as a lower bound. Each block contributes an entry-to-exit edge of weight $d_i$. For pairs in a common bay, the solver skips disjoint bounding-box interiors and zero NFP codes. For the remaining pairs it preserves the current temporal relationship.
 
-- If A leaves before B enters, including equality, add an edge from A's exit to B's entry with weight zero. Reverse it for the opposite order.
+- If A exits by the time B enters, add a zero-weight edge from A’s exit to B’s entry. If B exits by the time A enters, the edge goes from B’s exit to A’s entry.
 - If the lower block encloses the upper block in time, add edges from the lower entry to the upper entry and from the upper exit to the lower exit. Use weight one for an originally strict order and zero for a tie.
 
 Every edge points forward or stays within a group of equal original times. Process the groups in order, propagating zero-gap bounds within each group to a fixed point before sending bounds to later groups. Starting from release and zero lower bounds, each relaxation is
